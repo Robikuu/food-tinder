@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ce mâncăm azi?</title>
+  <style>
+    :root {
+      --bg: #0d0d10;
+      --surface: #18181d;
+      --text: #ffffff;
+      --muted: #9a9aa6;
+      --like: #22c55e;
+      --nope: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* VIEW: SWIPE */
+    #app-view {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    header {
+      text-align: center;
+      padding: 8px 0 14px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .deck-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      touch-action: none;
+    }
+
+    .card {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      will-change: transform;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .card:active {
+      cursor: grabbing;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      -webkit-touch-callout: none;
+    }
+
+    .card-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.88) 0%,
+        rgba(0, 0, 0, 0.25) 38%,
+        rgba(0, 0, 0, 0) 65%
+      );
+      pointer-events: none;
+    }
+
+    .card-info {
+      position: absolute;
+      bottom: 24px;
+      left: 22px;
+      right: 22px;
+      pointer-events: none;
+    }
+
+    .card-info h2 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-info span {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .stamp {
+      position: absolute;
+      top: 32px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      border: 4px solid;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stamp.like {
+      left: 22px;
+      color: var(--like);
+      border-color: var(--like);
+      transform: rotate(-14deg);
+    }
+
+    .stamp.nope {
+      right: 22px;
+      color: var(--nope);
+      border-color: var(--nope);
+      transform: rotate(14deg);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      padding: 20px 0 6px;
+    }
+
+    .btn-circle {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-circle:active {
+      transform: scale(0.9);
+    }
+
+    .btn-nope {
+      color: var(--nope);
+      border: 1.5px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-like {
+      color: var(--like);
+      border: 1.5px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .state-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 32px;
+    }
+
+    .state-screen .emoji {
+      font-size: 54px;
+      margin-bottom: 14px;
+    }
+
+    .state-screen h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .state-screen p {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    /* VIEW: ADMIN */
+    #admin-view {
+      display: none;
+      height: 100dvh;
+      overflow-y: auto;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-top: max(20px, env(safe-area-inset-top));
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+      padding-left: 18px;
+      padding-right: 18px;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .admin-header h1 {
+      font-size: 22px;
+    }
+
+    .status-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      padding: 14px 16px;
+      border-radius: 14px;
+    }
+
+    .result-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .badge.true {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--like);
+    }
+
+    .badge.false {
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--nope);
+    }
+
+    .badge.pending {
+      background: rgba(154, 154, 166, 0.15);
+      color: var(--muted);
+    }
+
+    .raw-box {
+      background: #121216;
+      border: 1px solid #26262e;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #c9c9d4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-admin {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-admin:disabled {
+      opacity: 0.55;
+    }
+
+    .btn-refresh {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .btn-reset {
+      background: var(--nope);
+      color: #fff;
+    }
+
+    .btn-back {
+      background: var(--surface);
+      color: #fff;
+      border: 1px solid #2c2c35;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGINA PRINCIPALA (SWIPE) -->
+  <div id="app-view">
+    <header>
+      <h1>Unde mâncăm?</h1>
+      <p>Swipe dreapta = Da · Swipe stânga = Nu</p>
+    </header>
+
+    <div class="deck-container" id="deck">
+      <div class="state-screen">
+        <p>Se încarcă opțiunile...</p>
+      </div>
+    </div>
+
+    <div class="controls" id="controls" style="visibility: hidden;">
+      <button class="btn-circle btn-nope" id="btn-nope" aria-label="Nu">✕</button>
+      <button class="btn-circle btn-like" id="btn-like" aria-label="Da">♥</button>
+    </div>
+  </div>
+
+  <!-- PAGINA ADMIN (#admin) -->
+  <div id="admin-view">
+    <div class="admin-header">
+      <h1>Admin · Rezultate live</h1>
+    </div>
+
+    <div class="status-banner" id="admin-error"></div>
+
+    <div class="result-list" id="admin-list"></div>
+
+    <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">
+      Date brute din Redis (<code>foodtinder_votes</code>):
+    </p>
+    <div class="raw-box" id="raw-json">Se încarcă...</div>
+
+    <div class="admin-actions">
+      <button class="btn-admin btn-refresh" id="btn-refresh">Reîncarcă rezultatele</button>
+      <button class="btn-admin btn-reset" id="btn-reset">Reset toate voturile</button>
+      <button class="btn-admin btn-back" id="btn-back">Înapoi la swipe</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '/api/votes';
+
+    // Schimbă căile de mai jos dacă folosești alte extensii (.png, .webp etc.)
+    const PLACES = [
+      { id: 'Socului',       name: 'Socului',       image: './images/socului.jpg',       fallback: 'linear-gradient(135deg, #c2410c, #431407)' },
+      { id: 'Popeyes',       name: 'Popeyes',       image: './images/popeyes.jpg',       fallback: 'linear-gradient(135deg, #ea580c, #7c2d12)' },
+      { id: 'Suta de grame', name: 'Suta de grame', image: './images/suta-de-grame.jpg', fallback: 'linear-gradient(135deg, #b91c1c, #450a0a)' },
+      { id: 'Shift pub',     name: 'Shift pub',     image: './images/shift-pub.jpg',     fallback: 'linear-gradient(135deg, #1d4ed8, #172554)' },
+      // Înlocuiește linia cu Bistro 31 cu asta:
+      { id: 'Route 31',      name: 'Route 31',      image: './images/route-31.jpg',      fallback: 'linear-gradient(135deg, #15803d, #052e16)' }
+    ];
+
+    const appView = document.getElementById('app-view');
+    const adminView = document.getElementById('admin-view');
+    const deck = document.getElementById('deck');
+    const controls = document.getElementById('controls');
+    const adminList = document.getElementById('admin-list');
+    const rawJson = document.getElementById('raw-json');
+    const adminError = document.getElementById('admin-error');
+    const btnReset = document.getElementById('btn-reset');
+    const btnRefresh = document.getElementById('btn-refresh');
+
+    let votesState = {};
+    let isAnimating = false;
+
+    async function fetchVotes() {
+      const res = await fetch(API_URL, { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Eroare la citirea datelor.');
+      votesState = data;
+      return data;
+    }
+
+    function sendVote(placeId, liked) {
+      // Actualizăm local instant și trimitem în background către Redis
+      votesState[placeId] = liked;
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ placeId, liked }),
+        keepalive: true
+      }).catch(err => console.error('Eroare salvare vot:', err));
+    }
+
+    async function resetVotes() {
+      btnReset.disabled = true;
+      btnReset.textContent = 'Se resetează...';
+      try {
+        const res = await fetch(API_URL, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Eroare la reset.');
+        votesState = {};
+        await loadAdmin();
+      } catch (err) {
+        showAdminError(err.message);
+      } finally {
+        btnReset.disabled = false;
+        btnReset.textContent = 'Reset toate voturile';
+      }
+    }
+
+    function showAdminError(msg) {
+      if (!msg) {
+        adminError.style.display = 'none';
+        adminError.textContent = '';
+      } else {
+        adminError.style.display = 'block';
+        adminError.textContent = msg;
+      }
+    }
+
+    function renderDeck() {
+      deck.innerHTML = '';
+      const remaining = PLACES.filter(p => !(p.id in votesState));
+
+      if (remaining.length === 0) {
+        controls.style.visibility = 'hidden';
+        deck.innerHTML = `
+          <div class="state-screen">
+            <div class="emoji">🍽️</div>
+            <h2>Gata!</h2>
+            <p>Ai trecut prin toate opțiunile.<br>Alegerea a fost salvată.</p>
+          </div>
+        `;
+        return;
+      }
+
+      controls.style.visibility = 'visible';
+
+      [...remaining].reverse().forEach((place, idx, arr) => {
+        const isTop = idx === arr.length - 1;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.id = place.id;
+        card.style.background = place.fallback;
+
+        if (!isTop) {
+          card.style.transform = 'scale(0.96) translateY(10px)';
+          card.style.opacity = '0.7';
+        }
+
+        card.innerHTML = `
+          <img src="${place.image}" alt="${place.name}" draggable="false" onerror="this.style.display='none'" />
+          <div class="card-gradient"></div>
+          <div class="stamp like">DA</div>
+          <div class="stamp nope">NU</div>
+          <div class="card-info">
+            <h2>${place.name}</h2>
+            <span>${PLACES.indexOf(place) + 1} / ${PLACES.length}</span>
+          </div>
+        `;
+
+        if (isTop) attachSwipe(card, place.id);
+        deck.appendChild(card);
+      });
+    }
+
+    function attachSwipe(card, placeId) {
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let dragging = false;
+
+      const likeStamp = card.querySelector('.stamp.like');
+      const nopeStamp = card.querySelector('.stamp.nope');
+
+      card.addEventListener('pointerdown', (e) => {
+        if (isAnimating) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        currentX = 0;
+        card.style.transition = 'none';
+        card.setPointerCapture(e.pointerId);
+      });
+
+      card.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        currentX = e.clientX - startX;
+        const currentY = (e.clientY - startY) * 0.25;
+        const rotate = currentX * 0.06;
+
+        card.style.transform = `translate(${currentX}px, ${currentY}px) rotate(${rotate}deg)`;
+
+        const progress = Math.min(Math.abs(currentX) / 90, 1);
+        if (currentX > 0) {
+          likeStamp.style.opacity = progress;
+          nopeStamp.style.opacity = 0;
+        } else {
+          nopeStamp.style.opacity = progress;
+          likeStamp.style.opacity = 0;
+        }
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+
+        if (currentX > 90) {
+          completeSwipe(card, placeId, true);
+        } else if (currentX < -90) {
+          completeSwipe(card, placeId, false);
+        } else {
+          card.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+          card.style.transform = 'translate(0, 0) rotate(0deg)';
+          likeStamp.style.opacity = 0;
+          nopeStamp.style.opacity = 0;
+        }
+      };
+
+      card.addEventListener('pointerup', endDrag);
+      card.addEventListener('pointercancel', endDrag);
+    }
+
+    function completeSwipe(card, placeId, liked) {
+      if (isAnimating) return;
+      isAnimating = true;
+
+      const likeStamp = card.querySelector('.stamp.like');
+      const nopeStamp = card.querySelector('.stamp.nope');
+      likeStamp.style.opacity = liked ? 1 : 0;
+      nopeStamp.style.opacity = liked ? 0 : 1;
+
+      const flyX = liked ? window.innerWidth + 120 : -(window.innerWidth + 120);
+      const rotate = liked ? 22 : -22;
+
+      card.style.transition = 'transform 0.32s ease-out, opacity 0.32s ease-out';
+      card.style.transform = `translate(${flyX}px, 30px) rotate(${rotate}deg)`;
+      card.style.opacity = '0';
+
+      sendVote(placeId, liked);
+
+      setTimeout(() => {
+        isAnimating = false;
+        renderDeck();
+      }, 280);
+    }
+
+    function triggerButtonSwipe(liked) {
+      const cards = deck.querySelectorAll('.card');
+      if (!cards.length || isAnimating) return;
+      const topCard = cards[cards.length - 1];
+      completeSwipe(topCard, topCard.dataset.id, liked);
+    }
+
+    async function loadSwipeView() {
+      deck.innerHTML = `<div class="state-screen"><p>Se încarcă opțiunile...</p></div>`;
+      controls.style.visibility = 'hidden';
+
+      try {
+        await fetchVotes();
+        renderDeck();
+      } catch (err) {
+        deck.innerHTML = `
+          <div class="state-screen">
+            <div class="emoji">⚠️</div>
+            <h2>Eroare conexiune</h2>
+            <p>${err.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    async function loadAdmin() {
+      showAdminError('');
+      btnRefresh.disabled = true;
+      btnRefresh.textContent = 'Se încarcă...';
+
+      try {
+        const votes = await fetchVotes();
+        adminList.innerHTML = '';
+
+        PLACES.forEach(place => {
+          const val = votes[place.id];
+          let badgeClass = 'pending';
+          let badgeText = 'neales';
+
+          if (val === true) {
+            badgeClass = 'true';
+            badgeText = 'true (Like)';
+          } else if (val === false) {
+            badgeClass = 'false';
+            badgeText = 'false (Nu)';
+          }
+
+          const row = document.createElement('div');
+          row.className = 'result-row';
+          row.innerHTML = `
+            <span class="result-name">${place.name}</span>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          `;
+          adminList.appendChild(row);
+        });
+
+        rawJson.textContent = JSON.stringify(votes, null, 2);
+      } catch (err) {
+        showAdminError(err.message);
+        rawJson.textContent = '{}';
+      } finally {
+        btnRefresh.disabled = false;
+        btnRefresh.textContent = 'Reîncarcă rezultatele';
+      }
+    }
+
+    function handleRoute() {
+      const isAdmin = window.location.hash === '#admin';
+      appView.style.display = isAdmin ? 'none' : 'flex';
+      adminView.style.display = isAdmin ? 'block' : 'none';
+
+      if (isAdmin) {
+        loadAdmin();
+      } else {
+        loadSwipeView();
+      }
+    }
+
+    document.getElementById('btn-like').addEventListener('click', () => triggerButtonSwipe(true));
+    document.getElementById('btn-nope').addEventListener('click', () => triggerButtonSwipe(false));
+    btnRefresh.addEventListener('click', loadAdmin);
+    btnReset.addEventListener('click', resetVotes);
+    document.getElementById('btn-back').addEventListener('click', () => {
+      window.location.hash = '';
+    });
+
+    window.addEventListener('hashchange', handleRoute);
+    handleRoute();
+  </script>
+</body>
+</html>
